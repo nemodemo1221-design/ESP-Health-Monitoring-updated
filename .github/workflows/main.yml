@@ -1,3 +1,4 @@
+
 name: Build Flutter APK
 
 on:
@@ -22,14 +23,20 @@ jobs:
         with:
           channel: stable
 
+      - name: Check Gradle Version
+        run: cat android/gradle/wrapper/gradle-wrapper.properties
+        working-directory: build_app
+
       - name: Get Dependencies
         run: flutter pub get
+        working-directory: build_app
 
       - name: Build APK
         run: flutter build apk --release
+        working-directory: build_app
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: My-Flutter-APK
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: build_app/build/app/outputs/flutter-apk/app-release.apk
