@@ -15,15 +15,15 @@ class HealthProvider extends ChangeNotifier {
 
   // ضع هنا عنوان IP الخاص بالـ ESP32
   static const String esp32BaseUrl =
-      'http://192.168.1.12';
+      'http://esp32.local';
 
   static const Duration requestTimeout =
-      Duration(seconds: 5);
+  Duration(seconds: 5);
 
   // لا نحتاج polling سريع جدًا.
   // 500 ms مناسب لمتابعة حالة القياس.
   static const Duration pollingInterval =
-      Duration(milliseconds: 500);
+  Duration(milliseconds: 500);
 
   // ============================================================
   // ESP STATE
@@ -87,8 +87,8 @@ class HealthProvider extends ChangeNotifier {
   // ============================================================
 
   Future<bool> startMonitoring(
-    UserInput userInput,
-  ) async {
+      UserInput userInput,
+      ) async {
     // ----------------------------------------------------------
     // Prevent duplicate /start requests
     // ----------------------------------------------------------
@@ -204,23 +204,23 @@ class HealthProvider extends ChangeNotifier {
       final response = await http
           .get(uri)
           .timeout(
-            requestTimeout,
-          );
+        requestTimeout,
+      );
 
       debugPrint(
         'ESP32 /health HTTP: '
-        '${response.statusCode}',
+            '${response.statusCode}',
       );
 
       debugPrint(
         'ESP32 /health response: '
-        '${response.body}',
+            '${response.body}',
       );
 
       if (response.statusCode != 200) {
         _setError(
           'ESP32 /health returned HTTP '
-          '${response.statusCode}',
+              '${response.statusCode}',
         );
 
         return null;
@@ -235,10 +235,10 @@ class HealthProvider extends ChangeNotifier {
       debugPrint('RAW progress: ${decoded['progress']}');
 
       final testProgress =
-       (decoded['progress'] as num?)?.toInt();
+      (decoded['progress'] as num?)?.toInt();
 
-       debugPrint('PARSED progress: $testProgress');
-       debugPrint('===================================');
+      debugPrint('PARSED progress: $testProgress');
+      debugPrint('===================================');
 
       if (decoded is! Map<String, dynamic>) {
         _setError(
@@ -254,7 +254,7 @@ class HealthProvider extends ChangeNotifier {
         return ESPState.fromJson(decoded);
       } catch (e) {
         debugPrint('Error parsing ESPState from JSON: $e');
-        
+
         // إرجاع حالة افتراضية آمنة أثناء القياس إذا حدث خطأ في الـ parsing
         return ESPState(
           status: ESPStatus.measuring,
@@ -280,8 +280,8 @@ class HealthProvider extends ChangeNotifier {
   // ============================================================
 
   Future<bool> _sendStartRequest(
-    UserInput userInput,
-  ) async {
+      UserInput userInput,
+      ) async {
     try {
       final uri = Uri.parse(
         '$esp32BaseUrl/start',
@@ -301,31 +301,31 @@ class HealthProvider extends ChangeNotifier {
 
       final response = await http
           .post(
-            uri,
-            headers: {
-              'Content-Type':
-                  'application/json',
-            },
-            body: body,
-          )
+        uri,
+        headers: {
+          'Content-Type':
+          'application/json',
+        },
+        body: body,
+      )
           .timeout(
-            requestTimeout,
-          );
+        requestTimeout,
+      );
 
       debugPrint(
         'ESP32 /start HTTP status: '
-        '${response.statusCode}',
+            '${response.statusCode}',
       );
 
       debugPrint(
         'ESP32 /start response: '
-        '${response.body}',
+            '${response.body}',
       );
 
       if (response.statusCode != 200) {
         _setError(
           'ESP32 refused start request '
-          '(HTTP ${response.statusCode})',
+              '(HTTP ${response.statusCode})',
         );
 
         return false;
@@ -337,7 +337,7 @@ class HealthProvider extends ChangeNotifier {
 
       try {
         final dynamic decoded =
-            jsonDecode(
+        jsonDecode(
           response.body,
         );
 
@@ -350,7 +350,7 @@ class HealthProvider extends ChangeNotifier {
           if (status == 'error') {
             final message =
                 decoded['message']
-                        ?.toString() ??
+                    ?.toString() ??
                     'ESP32 returned an error';
 
             _setError(
@@ -367,7 +367,7 @@ class HealthProvider extends ChangeNotifier {
 
           try {
             final espState =
-                ESPState.fromJson(
+            ESPState.fromJson(
               decoded,
             );
 
@@ -377,7 +377,7 @@ class HealthProvider extends ChangeNotifier {
           } catch (e) {
             debugPrint(
               'Could not convert /start response '
-              'to ESPState: $e',
+                  'to ESPState: $e',
             );
           }
         }
@@ -414,7 +414,7 @@ class HealthProvider extends ChangeNotifier {
 
     _pollTimer = Timer.periodic(
       pollingInterval,
-      (_) async {
+          (_) async {
         if (!_polling) {
           return;
         }
@@ -490,8 +490,8 @@ class HealthProvider extends ChangeNotifier {
   // ============================================================
 
   void _setESPState(
-    ESPState state,
-  ) {
+      ESPState state,
+      ) {
     _espState = state;
 
     notifyListeners();
@@ -501,130 +501,130 @@ class HealthProvider extends ChangeNotifier {
   // GET COMPLETE HEALTH DATA
   // ===========================================================
 
-Future<void> getLatestHealthData() async {
-  try {
-    _error = null;
+  Future<void> getLatestHealthData() async {
+    try {
+      _error = null;
 
-    final uri = Uri.parse(
-      '$esp32BaseUrl/health',
-    );
+      final uri = Uri.parse(
+        '$esp32BaseUrl/health',
+      );
 
-    final response = await http
-        .get(uri)
-        .timeout(
-          requestTimeout,
+      final response = await http
+          .get(uri)
+          .timeout(
+        requestTimeout,
+      );
+
+      debugPrint(
+        'GET latest health HTTP: '
+            '${response.statusCode}',
+      );
+
+      debugPrint(
+        'GET latest health response: '
+            '${response.body}',
+      );
+
+      // ========================================================
+      // HTTP CHECK
+      // ========================================================
+
+      if (response.statusCode != 200) {
+        _error =
+        'Failed to get health data '
+            '(HTTP ${response.statusCode})';
+
+        notifyListeners();
+
+        return;
+      }
+
+      // ========================================================
+      // DECODE JSON
+      // ========================================================
+
+      final dynamic decoded =
+      jsonDecode(
+        response.body,
+      );
+
+      if (decoded is! Map<String, dynamic>) {
+        _error =
+        'Invalid health data received from ESP32';
+
+        notifyListeners();
+
+        return;
+      }
+
+      // ========================================================
+      // READ STATUS
+      // ========================================================
+
+      final String status =
+          decoded['status']
+              ?.toString()
+              .trim()
+              .toLowerCase() ??
+              '';
+
+      debugPrint(
+        'Health endpoint status: $status',
+      );
+
+      // ========================================================
+      // DO NOT PARSE ESP32 STATUS AS HEALTH RESULT
+      // ========================================================
+
+      if (status != 'completed') {
+        debugPrint(
+          'Health result is not completed yet.',
         );
 
-    debugPrint(
-      'GET latest health HTTP: '
-      '${response.statusCode}',
-    );
+        debugPrint(
+          'Current ESP32 status: $status',
+        );
 
-    debugPrint(
-      'GET latest health response: '
-      '${response.body}',
-    );
+        return;
+      }
 
-    // ========================================================
-    // HTTP CHECK
-    // ========================================================
+      // ========================================================
+      // CONVERT COMPLETED JSON TO HealthResponse
+      // ========================================================
 
-    if (response.statusCode != 200) {
-      _error =
-          'Failed to get health data '
-          '(HTTP ${response.statusCode})';
+      try {
+        _healthData =
+            HealthResponse.fromJson(
+              decoded,
+            );
 
-      notifyListeners();
+        debugPrint(
+          'HealthResponse successfully updated.',
+        );
 
-      return;
-    }
+        notifyListeners();
+      } catch (e) {
+        debugPrint(
+          'HealthResponse parsing error: $e',
+        );
 
-    // ========================================================
-    // DECODE JSON
-    // ========================================================
+        _error =
+        'Invalid completed health data';
 
-    final dynamic decoded =
-        jsonDecode(
-      response.body,
-    );
+        notifyListeners();
+      }
 
-    if (decoded is! Map<String, dynamic>) {
-      _error =
-          'Invalid health data received from ESP32';
-
-      notifyListeners();
-
-      return;
-    }
-
-    // ========================================================
-    // READ STATUS
-    // ========================================================
-
-    final String status =
-        decoded['status']
-                ?.toString()
-                .trim()
-                .toLowerCase() ??
-            '';
-
-    debugPrint(
-      'Health endpoint status: $status',
-    );
-
-    // ========================================================
-    // DO NOT PARSE ESP32 STATUS AS HEALTH RESULT
-    // ========================================================
-
-    if (status != 'completed') {
-      debugPrint(
-        'Health result is not completed yet.',
-      );
-
-      debugPrint(
-        'Current ESP32 status: $status',
-      );
-
-      return;
-    }
-
-    // ========================================================
-    // CONVERT COMPLETED JSON TO HealthResponse
-    // ========================================================
-
-    try {
-      _healthData =
-          HealthResponse.fromJson(
-        decoded,
-      );
-
-      debugPrint(
-        'HealthResponse successfully updated.',
-      );
-
-      notifyListeners();
     } catch (e) {
       debugPrint(
-        'HealthResponse parsing error: $e',
+        'getLatestHealthData error: $e',
       );
 
       _error =
-          'Invalid completed health data';
+      'Failed to retrieve health data';
 
       notifyListeners();
     }
-
-  } catch (e) {
-    debugPrint(
-      'getLatestHealthData error: $e',
-    );
-
-    _error =
-        'Failed to retrieve health data';
-
-    notifyListeners();
   }
-}
 
   // ============================================================
   // REFRESH ESP STATUS
@@ -701,10 +701,10 @@ Future<void> getLatestHealthData() async {
   // ============================================================
 
   void _setError(
-    String message,
-  ) {
+      String message,
+      ) {
     _error = message;
- 
+
     _espState = ESPState(
       status: ESPStatus.error,
       message: message,
